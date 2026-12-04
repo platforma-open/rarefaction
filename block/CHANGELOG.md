@@ -1,5 +1,11 @@
 # @platforma-open/milaboratories.rarefaction
 
+## 2.3.1
+
+### Patch Changes
+
+- 262c8ea: Republish the block: the workflow of 2.3.0 in the registry does not match its manifest, so the app refuses to add it.
+
 ## 2.3.0
 
 ### Minor Changes

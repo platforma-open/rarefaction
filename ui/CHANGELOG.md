@@ -1,5 +1,11 @@
 # @platforma-open/milaboratories.rarefaction.ui
 
+## 2.3.1
+
+### Patch Changes
+
+- @platforma-open/milaboratories.rarefaction.model@2.3.1
+
 ## 2.3.0
 
 ### Minor Changes
