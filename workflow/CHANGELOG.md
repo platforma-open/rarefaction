@@ -1,5 +1,7 @@
 # @platforma-open/milaboratories.rarefaction.workflow
 
+## 2.4.0
+
 ## 2.3.1
 
 ## 2.3.0

@@ -1,5 +1,11 @@
 # @platforma-open/milaboratories.rarefaction.model
 
+## 2.4.0
+
+### Minor Changes
+
+- 72d32c6: Update the SDK to 1.97. The model declares `applyParams`, so params can be written onto an existing block while its table and graph view state are kept.
+
 ## 2.3.1
 
 ## 2.3.0
