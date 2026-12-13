@@ -50,7 +50,7 @@
       "support": "mailto:support@milaboratories.com",
       "description": "Performs rarefaction analysis on clonotype or peptide data to assess library diversity and compare richness across samples with different sequencing depths.",
       "longDescription": "file:../docs/description.md",
-      "changelog": "file:../CHANGELOG.md",
+      "changelog": "file:CHANGELOG.md",
       "tags": [
         "airr",
         "downstream",
