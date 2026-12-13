@@ -1,7 +1,8 @@
 ---
 "@platforma-open/milaboratories.rarefaction": patch
+"@platforma-open/milaboratories.rarefaction.model": patch
 "@platforma-open/milaboratories.rarefaction.workflow": patch
 "@platforma-open/milaboratories.rarefaction.kind": patch
 ---
 
-Without a memory setting, the rarefaction curve step sizes its memory from its input and the data exports use the platform default. The block's memory setting (8 GiB by default) still sets the memory of every step, as before.
+The memory setting now starts empty, so each step requests memory to match its input: the rarefaction curve step scales with the input size and the data exports use the platform default. A value you enter still sets the memory of every step, and existing blocks keep the value they hold.

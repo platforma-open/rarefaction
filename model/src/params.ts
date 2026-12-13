@@ -69,7 +69,8 @@ function fromParams(params: BlockParams): ParamsFields {
     numIterations: params.numIterations ?? "100",
     extrapolation: params.extrapolation ?? true,
 
-    mem: params.mem ?? 8,
+    // Unset: each step uses its own memory request.
+    mem: params.mem,
     cpu: params.cpu ?? 4,
 
     datasetLabel: params.datasetLabel,
