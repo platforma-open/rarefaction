@@ -2,6 +2,8 @@ self := import("@platforma-sdk/workflow-tengo:tpl")
 exec := import("@platforma-sdk/workflow-tengo:exec")
 assets := import("@platforma-sdk/workflow-tengo:assets")
 
+f := exec.formula
+
 rarefactionSw := assets.importSoftware("@platforma-open/milaboratories.rarefaction.software:main")
 
 self.validateInputs({
@@ -31,12 +33,17 @@ self.body(func(args) {
     infile := "rarefaction-input.tsv"
     outfile := "rarefaction-output.tsv"
 
+    // 2x measured need; the memory setting, when set, replaces it.
+    ram := f.size("tsv").times(6.5).plus(f.gib(1)).atLeast(f.gib(4)).staticFallback(f.gib(8))
+    if !is_undefined(mem) {
+        ram = string(mem) + "GiB"
+    }
+
     rarefactionCmd := exec.builder().
             software(rarefactionSw).
-            mem(string(mem) + "GiB").
-            cpu(cpu).
+            resources({ onCPU: { cpu: cpu, ram: ram } }).
             arg(infile).
-            addFile(infile, inputTsv).
+            addFile(infile, inputTsv, { tag: "tsv" }).
             arg(outfile).
             arg(numPoints).
             arg(numIterations).
