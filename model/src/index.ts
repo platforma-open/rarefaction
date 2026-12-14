@@ -27,7 +27,7 @@ const blockDataModel = new DataModelBuilder({ kind })
     numPoints: args?.numPoints ?? "20",
     numIterations: args?.numIterations ?? "100",
     extrapolation: args?.extrapolation ?? true,
-    mem: args?.mem ?? 8,
+    mem: args?.mem,
     cpu: args?.cpu ?? 4,
     tableState: uiState?.tableState ?? createPlDataTableStateV2(),
     graphState: uiState?.graphState ?? defaultGraphState(),
@@ -70,7 +70,6 @@ export const platforma = BlockModelV3.create({ dataModel: blockDataModel, kind }
     if (!isValidNum(data.numPoints)) throw new Error("Number of points must be between 1 and 9999");
     if (!isValidNum(data.numIterations))
       throw new Error("Number of iterations must be between 1 and 9999");
-    if (data.mem === undefined) throw new Error("Memory is required");
     if (data.cpu === undefined) throw new Error("CPU is required");
 
     return {
