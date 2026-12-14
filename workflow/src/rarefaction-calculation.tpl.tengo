@@ -53,6 +53,7 @@ self.body(func(args) {
             saveStdoutStream().
             cacheMinutes(4*60).
             printErrStreamToStdout().
+            oomRetry().
             run()
 
     return {
