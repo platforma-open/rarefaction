@@ -1,7 +1,21 @@
+f := import("@platforma-sdk/workflow-tengo:exec.formula")
+units := import("@platforma-sdk/workflow-tengo:units")
 test := import("@platforma-sdk/workflow-tengo:test")
 memory := import(":memory")
 
 Test_memory_override_bytes := func() {
-	test.isEqual(4831838208, memory.overrideBytes(4.5), "fractional GiB")
-	test.isEqual(8589934592, memory.overrideBytes(8), "whole GiB")
+	test.isEqual(4831838208, memory.ramOverrideBytes(4.5), "fractional GiB")
+	test.isEqual(8589934592, memory.ramOverrideBytes(8), "whole GiB")
+}
+
+Test_curveRam := func() {
+	test.isEqual(4831838208, memory.curveRam(4.5))
+	ram := memory.curveRam(undefined)
+	test.isEqual(8 * units.GiB, f.fallbackOf(ram))
+	resolved := f.resolveAst(ram, { tsv: ["input.tsv"] }, ["input.tsv"])
+	evaluate := func(bytes) {
+		return f.evaluateResource(resolved, { size: func(files) { return bytes } }, "test")
+	}
+	test.isEqual(4 * units.GiB, evaluate(0))
+	test.isEqual(14 * units.GiB, evaluate(2 * units.GiB))
 }

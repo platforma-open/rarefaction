@@ -1,8 +1,16 @@
+f := import("@platforma-sdk/workflow-tengo:exec.formula")
 units := import("@platforma-sdk/workflow-tengo:units")
 
 // The retry planner only accepts whole bytes or integer size strings.
-overrideBytes := func(gib) {
-	return int(gib * units.GiB)
+ramOverrideBytes := func(memGiB) {
+	return int(memGiB * units.GiB)
 }
 
-export { overrideBytes: overrideBytes }
+curveRam := func(memGiB) {
+	if !is_undefined(memGiB) {
+		return ramOverrideBytes(memGiB)
+	}
+	return f.size("tsv").times(6.5).plus(f.gib(1)).atLeast(f.gib(4)).staticFallback(f.gib(8))
+}
+
+export { ramOverrideBytes: ramOverrideBytes, curveRam: curveRam }

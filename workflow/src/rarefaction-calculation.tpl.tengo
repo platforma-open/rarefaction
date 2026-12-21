@@ -5,8 +5,6 @@ execConstants := import("@platforma-sdk/workflow-tengo:exec.constants")
 memory := import(":memory")
 assets := import("@platforma-sdk/workflow-tengo:assets")
 
-f := exec.formula
-
 rarefactionSw := assets.importSoftware("@platforma-open/milaboratories.rarefaction.software:main")
 
 self.validateInputs({
@@ -37,10 +35,7 @@ self.body(func(args) {
     outfile := "rarefaction-output.tsv"
 
     // 2x measured need; the memory setting, when set, replaces it.
-    ram := f.size("tsv").times(6.5).plus(f.gib(1)).atLeast(f.gib(4)).staticFallback(f.gib(8))
-    if !is_undefined(mem) {
-        ram = memory.overrideBytes(mem)
-    }
+    ram := memory.curveRam(mem)
 
     rarefactionCmd := exec.builder().
             software(rarefactionSw).

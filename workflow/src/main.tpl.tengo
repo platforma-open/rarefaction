@@ -109,7 +109,7 @@ wf.body(func(args) {
 	// Keep the previous export request where the SDK cannot evaluate input size.
 	convMem := feats.hasBlobSize ? undefined : "8GiB"
 	if !is_undefined(args.mem) {
-		convMem = string(memory.overrideBytes(args.mem)) + "b"
+		convMem = string(memory.ramOverrideBytes(args.mem)) + "b"
 	}
 
 	// Optional subset: only its clonotypes enter the curves. The trace roots in the filter so
