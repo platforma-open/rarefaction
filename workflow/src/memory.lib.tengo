@@ -1,0 +1,8 @@
+units := import("@platforma-sdk/workflow-tengo:units")
+
+// The retry planner only accepts whole bytes or integer size strings.
+overrideBytes := func(gib) {
+	return int(gib * units.GiB)
+}
+
+export { overrideBytes: overrideBytes }

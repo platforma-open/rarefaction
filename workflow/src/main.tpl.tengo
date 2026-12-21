@@ -1,3 +1,5 @@
+feats := import("@platforma-sdk/workflow-tengo:feats")
+memory := import(":memory")
 wf := import("@platforma-sdk/workflow-tengo:workflow")
 assets := import("@platforma-sdk/workflow-tengo:assets")
 pframes := import("@platforma-sdk/workflow-tengo:pframes")
@@ -104,10 +106,10 @@ wf.prepare(func(args) {
 wf.body(func(args) {
 
 	datasetSpec := args.columns.getSpec(args.datasetRef)
-	// Memory setting unset: the exports keep the SDK default request.
-	convMem := undefined
+	// Keep the previous export request where the SDK cannot evaluate input size.
+	convMem := feats.hasBlobSize ? undefined : "8GiB"
 	if !is_undefined(args.mem) {
-		convMem = string(args.mem) + "GiB"
+		convMem = string(memory.overrideBytes(args.mem)) + "b"
 	}
 
 	// Optional subset: only its clonotypes enter the curves. The trace roots in the filter so
