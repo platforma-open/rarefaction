@@ -3,19 +3,35 @@ units := import("@platforma-sdk/workflow-tengo:units")
 test := import("@platforma-sdk/workflow-tengo:test")
 memory := import(":memory")
 
-Test_memory_override_bytes := func() {
-	test.isEqual(4831838208, memory.ramOverrideBytes(4.5), "fractional GiB")
-	test.isEqual(8589934592, memory.ramOverrideBytes(8), "whole GiB")
-}
-
 Test_curveRam := func() {
-	test.isEqual(4831838208, memory.curveRam(4.5))
-	ram := memory.curveRam(undefined)
-	test.isEqual(8 * units.GiB, f.fallbackOf(ram))
-	resolved := f.resolveAst(ram, { tsv: ["input.tsv"] }, ["input.tsv"])
-	evaluate := func(bytes) {
+	evaluate := func(setting, bytes) {
+		ram := memory.curveRam(setting)
+		resolved := f.resolveAst(ram, { tsv: ["input.tsv"] }, ["input.tsv"])
 		return f.evaluateResource(resolved, { size: func(files) { return bytes } }, "test")
 	}
-	test.isEqual(4 * units.GiB, evaluate(0))
-	test.isEqual(14 * units.GiB, evaluate(2 * units.GiB))
+	test.isEqual(4 * units.GiB, evaluate(undefined, 0))
+	test.isEqual(4 * units.GiB, evaluate(2, 0))
+	test.isEqual(5 * units.GiB, evaluate(4.5, 0))
+	test.isEqual(9 * units.GiB, evaluate(8.5, 0))
+	test.isEqual(8 * units.GiB, evaluate(8, 0))
+	test.isEqual(14 * units.GiB, evaluate(8, 2 * units.GiB))
+	test.isEqual(8 * units.GiB, f.fallbackOf(memory.curveRam(4.5)))
+	test.isEqual(12 * units.GiB, f.fallbackOf(memory.curveRam(12)))
+}
+
+Test_exportMemory := func() {
+	calls := {}
+	wf := {
+		mem: func(bytes) { calls.fixed = bytes },
+		memFloor: func(bytes) { calls.floor = bytes }
+	}
+	memory.sizeExport(wf, undefined, true)
+	test.isEqual(0, len(calls))
+	memory.sizeExport(wf, 8.5, true)
+	test.isEqual(9 * units.GiB, calls.floor)
+	test.isTrue(is_undefined(calls.fixed))
+	memory.sizeExport(wf, 4, false)
+	test.isEqual(8 * units.GiB, calls.fixed)
+	memory.sizeExport(wf, 12, false)
+	test.isEqual(12 * units.GiB, calls.fixed)
 }

@@ -1,16 +1,31 @@
+math := import("math")
 f := import("@platforma-sdk/workflow-tengo:exec.formula")
 units := import("@platforma-sdk/workflow-tengo:units")
 
-// The retry planner only accepts whole bytes or integer size strings.
-ramOverrideBytes := func(memGiB) {
-	return int(memGiB * units.GiB)
+// A saved setting (including the old default of 8 GiB) must not cap a larger job.
+floorBytes := func(memGiB) {
+	// Whole GiB prevent fractional settings from being truncated downstream.
+	return is_undefined(memGiB) ? 0 : int(math.ceil(float(memGiB))) * units.GiB
+}
+
+fallbackBytes := func(memGiB) {
+	floor := floorBytes(memGiB)
+	return floor > 8 * units.GiB ? floor : 8 * units.GiB
 }
 
 curveRam := func(memGiB) {
-	if !is_undefined(memGiB) {
-		return ramOverrideBytes(memGiB)
-	}
-	return f.size("tsv").times(6.5).plus(f.gib(1)).atLeast(f.gib(4)).staticFallback(f.gib(8))
+	floor := floorBytes(memGiB)
+	return f.size("tsv").times(6.5).plus(f.gib(1)).
+		atLeast(floor > 4 * units.GiB ? floor : 4 * units.GiB).
+		staticFallback(fallbackBytes(memGiB))
 }
 
-export { ramOverrideBytes: ramOverrideBytes, curveRam: curveRam }
+sizeExport := func(wf, memGiB, hasBlobSize) {
+	if !hasBlobSize {
+		wf.mem(fallbackBytes(memGiB))
+	} else if floorBytes(memGiB) > 0 {
+		wf.memFloor(floorBytes(memGiB))
+	}
+}
+
+export { curveRam: curveRam, sizeExport: sizeExport }

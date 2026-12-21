@@ -188,7 +188,10 @@ const defaultOptions = computed((): PredefinedGraphOption<"scatterplot">[] | nul
             :disabled="app.model.outputs.isRunning"
             :min-value="1"
           >
-            <template #tooltip> The amount of memory to allocate to the job. </template>
+            <template #tooltip>
+              Minimum memory for the export and curve calculation, rounded up to the next whole GiB.
+              Leave empty for automatic sizing.
+            </template>
           </PlNumberField>
           <PlNumberField
             v-model="app.model.data.cpu"

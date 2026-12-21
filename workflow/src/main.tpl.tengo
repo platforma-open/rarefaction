@@ -1,3 +1,4 @@
+pt := import("@platforma-sdk/workflow-tengo:pt")
 feats := import("@platforma-sdk/workflow-tengo:feats")
 memory := import(":memory")
 wf := import("@platforma-sdk/workflow-tengo:workflow")
@@ -106,55 +107,30 @@ wf.prepare(func(args) {
 wf.body(func(args) {
 
 	datasetSpec := args.columns.getSpec(args.datasetRef)
-	// Keep the previous export request where the SDK cannot evaluate input size.
-	convMem := feats.hasBlobSize ? undefined : "8GiB"
-	if !is_undefined(args.mem) {
-		convMem = string(memory.ramOverrideBytes(args.mem)) + "b"
-	}
-
-	// Optional subset: only its clonotypes enter the curves. The trace roots in the filter so
-	// labels name it.
-	filterColumn := undefined
+	// Use PTabler directly so the stored value is a floor for both export paths.
+	abundance := args.columns.getColumn("abundance")
+	frame := pt.p.column("abundance", { spec: abundance.spec, data: abundance.data })
 	traceSpec := datasetSpec
 	if !is_undefined(args.inputFilter) {
-		f := args.columns.getColumn(json.decode(args.inputFilter))
-		filterColumn = { spec: f.spec, data: f.data }
-		traceSpec = f.spec
+		subset := args.columns.getColumn(json.decode(args.inputFilter))
+		frame = pt.p.inner(frame, pt.p.column("subset", { spec: subset.spec, data: subset.data }))
+		traceSpec = subset.spec
 	}
 
-	tsv := undefined
-	if is_undefined(filterColumn) {
-		tsvBuilder := pframes.tsvFileBuilder()
-		if !is_undefined(convMem) {
-			tsvBuilder.mem(convMem)
-		}
-		tsvBuilder.cpu(1)
-		tsvBuilder.add(args.columns.getColumn("abundance"), {header: "abundance"})
-		tsvBuilder.setAxisHeader(datasetSpec.axesSpec[1].name, "sequenceKey")
-		tsv = tsvBuilder.build()
-	} else {
-		// The table builder heads axes by their label: name the sample axis as the software expects.
-		tb := pframes.tableBuilder("tsv")
-		if !is_undefined(convMem) {
-			tb.mem(convMem)
-		}
-		tb.cpu(1)
-		tb.addPrimary("main", {
-			__isPrimaryRef: "v1",
-			column: args.columns.getColumn("abundance"),
-			filter: filterColumn
-		}, {header: "abundance"})
-		tb.setAxisHeader(datasetSpec.axesSpec[0].name, "pl7_app_sampleId")
-		tb.setAxisHeader(datasetSpec.axesSpec[1].name, "sequenceKey")
-		tsv = tb.build()
-	}
+	exportWf := pt.workflow().cpu(1)
+	memory.sizeExport(exportWf, args.mem, feats.hasBlobSize)
+	exportWf.frame(frame).select(
+		pt.sc.axis(abundance.spec.axesSpec[0]).alias("pl7_app_sampleId"),
+		pt.sc.axis(abundance.spec.axesSpec[1]).alias("sequenceKey"),
+		pt.col("abundance")
+	).save("result.tsv")
+	tsv := exportWf.run().getFile("result.tsv")
 
 	metaInputs := { cpu: args.cpu }
 	if !is_undefined(args.mem) {
 		metaInputs.mem = args.mem
 	}
 
-	// Call UMAP calculation subtemplate
 	rarefactionRender := render.create(rarefactionTpl, {
 		inputTsv: tsv,
 		numPoints: args.numPoints,

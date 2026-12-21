@@ -34,7 +34,7 @@ self.body(func(args) {
     infile := "rarefaction-input.tsv"
     outfile := "rarefaction-output.tsv"
 
-    // 2x measured need; the memory setting, when set, replaces it.
+    // A saved memory setting sets a minimum for the input-based estimate.
     ram := memory.curveRam(mem)
 
     rarefactionCmd := exec.builder().
