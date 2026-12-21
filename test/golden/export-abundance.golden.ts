@@ -1,3 +1,6 @@
+// After building workflow, with PL_ADDRESS set to a local Platforma backend:
+// pnpm --dir test exec vitest run --config golden/vitest.config.mts
+// The same headers and rows were verified against both export builders in 6580bee.
 import { ML, awaitStableState, tplTest } from "@platforma-sdk/test";
 import { expect } from "vitest";
 
