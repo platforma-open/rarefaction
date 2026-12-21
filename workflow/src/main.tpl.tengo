@@ -1,6 +1,4 @@
-pt := import("@platforma-sdk/workflow-tengo:pt")
-feats := import("@platforma-sdk/workflow-tengo:feats")
-memory := import(":memory")
+exportAbundance := import(":export-abundance")
 wf := import("@platforma-sdk/workflow-tengo:workflow")
 assets := import("@platforma-sdk/workflow-tengo:assets")
 pframes := import("@platforma-sdk/workflow-tengo:pframes")
@@ -107,24 +105,13 @@ wf.prepare(func(args) {
 wf.body(func(args) {
 
 	datasetSpec := args.columns.getSpec(args.datasetRef)
-	// Use PTabler directly so the stored value is a floor for both export paths.
-	abundance := args.columns.getColumn("abundance")
-	frame := pt.p.column("abundance", { spec: abundance.spec, data: abundance.data })
+	subset := undefined
 	traceSpec := datasetSpec
 	if !is_undefined(args.inputFilter) {
-		subset := args.columns.getColumn(json.decode(args.inputFilter))
-		frame = pt.p.inner(frame, pt.p.column("subset", { spec: subset.spec, data: subset.data }))
+		subset = args.columns.getColumn(json.decode(args.inputFilter))
 		traceSpec = subset.spec
 	}
-
-	exportWf := pt.workflow().cpu(1)
-	memory.sizeExport(exportWf, args.mem, feats.hasBlobSize)
-	exportWf.frame(frame).select(
-		pt.sc.axis(abundance.spec.axesSpec[0]).alias("pl7_app_sampleId"),
-		pt.sc.axis(abundance.spec.axesSpec[1]).alias("sequenceKey"),
-		pt.col("abundance")
-	).save("result.tsv")
-	tsv := exportWf.run().getFile("result.tsv")
+	tsv := exportAbundance(args.columns.getColumn("abundance"), subset, args.mem)
 
 	metaInputs := { cpu: args.cpu }
 	if !is_undefined(args.mem) {

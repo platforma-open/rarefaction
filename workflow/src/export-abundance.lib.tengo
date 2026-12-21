@@ -1,0 +1,20 @@
+pt := import("@platforma-sdk/workflow-tengo:pt")
+feats := import("@platforma-sdk/workflow-tengo:feats")
+memory := import(":memory")
+
+// Use PTabler directly so the stored value is a floor for both export paths.
+export func(abundance, subset, mem) {
+	frame := pt.p.column("abundance", { spec: abundance.spec, data: abundance.data })
+	if !is_undefined(subset) {
+		frame = pt.p.inner(frame, pt.p.column("subset", { spec: subset.spec, data: subset.data }))
+	}
+
+	exportWf := pt.workflow().cpu(1)
+	memory.sizeExport(exportWf, mem, feats.hasBlobSize)
+	exportWf.frame(frame).select(
+		pt.sc.axis(abundance.spec.axesSpec[0]).alias("pl7_app_sampleId"),
+		pt.sc.axis(abundance.spec.axesSpec[1]).alias("sequenceKey"),
+		pt.col("abundance")
+	).save("result.tsv")
+	return exportWf.run().getFile("result.tsv")
+}
