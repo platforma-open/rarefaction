@@ -13,6 +13,7 @@ fallbackBytes := func(memGiB) {
 	return floor > 8 * units.GiB ? floor : 8 * units.GiB
 }
 
+// Backends without resource formulas use the same minimum as the export.
 curveRam := func(memGiB) {
 	floor := floorBytes(memGiB)
 	return f.size("tsv").times(6.5).plus(f.gib(1)).
@@ -21,6 +22,8 @@ curveRam := func(memGiB) {
 }
 
 sizeExport := func(wf, memGiB, hasBlobSize) {
+	// Older backends cannot determine input size.
+	// Keep at least 8 GiB and honor a higher saved minimum.
 	if !hasBlobSize {
 		wf.mem(fallbackBytes(memGiB))
 	} else if floorBytes(memGiB) > 0 {
