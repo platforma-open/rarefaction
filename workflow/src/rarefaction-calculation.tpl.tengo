@@ -1,7 +1,6 @@
 self := import("@platforma-sdk/workflow-tengo:tpl")
 exec := import("@platforma-sdk/workflow-tengo:exec")
 execLimits := import("@platforma-sdk/workflow-tengo:exec.limits")
-execConstants := import("@platforma-sdk/workflow-tengo:exec.constants")
 memory := import(":memory")
 assets := import("@platforma-sdk/workflow-tengo:assets")
 
@@ -34,14 +33,9 @@ self.body(func(args) {
     infile := "rarefaction-input.tsv"
     outfile := "rarefaction-output.tsv"
 
-    // A saved memory setting sets a minimum for the input-based estimate.
-    ram := memory.curveRam(mem)
-
     rarefactionCmd := exec.builder().
             software(rarefactionSw).
-            resources({ onCPU: { cpu: cpu, ram: ram } }).
             arg(infile).
-            addFile(infile, inputTsv, { tag: "tsv" }).
             arg(outfile).
             arg(numPoints).
             arg(numIterations).
@@ -51,11 +45,7 @@ self.body(func(args) {
             saveStdoutStream().
             cacheMinutes(4*60).
             printErrStreamToStdout()
-    // Without OOM reporting, oomRetry() starts with the largest retry
-    // allocation. Keep the original request on unsupported queues.
-    if execLimits.oomFallbacksSupported(execConstants.HEAVY_QUEUE) {
-        rarefactionCmd.oomRetry()
-    }
+    memory.configureCurve(rarefactionCmd, infile, inputTsv, cpu, mem, execLimits.oomFallbacksSupported)
     rarefactionCmd = rarefactionCmd.run()
 
     return {

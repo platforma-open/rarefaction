@@ -1,3 +1,4 @@
+execConstants := import("@platforma-sdk/workflow-tengo:exec.constants")
 math := import("math")
 f := import("@platforma-sdk/workflow-tengo:exec.formula")
 units := import("@platforma-sdk/workflow-tengo:units")
@@ -31,4 +32,18 @@ sizeExport := func(wf, memGiB, hasBlobSize) {
 	}
 }
 
-export { curveRam: curveRam, sizeExport: sizeExport }
+configureCurve := func(cmd, infile, inputTsv, cpu, mem, supportsOom) {
+	cmd.addFile(infile, inputTsv, { tag: "tsv" })
+	queue := execConstants.HEAVY_QUEUE
+	cmd.resources({ queue: queue, onCPU: { cpu: cpu, ram: curveRam(mem) } })
+	// Without OOM reporting, oomRetry() starts with the largest retry
+	// allocation. Keep the initial request on unsupported queues.
+	if supportsOom(queue) {
+		cmd.oomRetry()
+	}
+}
+
+export {
+	configureCurve: configureCurve,
+	curveRam: curveRam, sizeExport: sizeExport
+}
