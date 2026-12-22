@@ -9,33 +9,36 @@ floorBytes := func(memGiB) {
 	return is_undefined(memGiB) ? 0 : int(math.ceil(float(memGiB))) * units.GiB
 }
 
-fallbackBytes := func(memGiB) {
+fallbackBytes := func(memGiB, extra) {
 	floor := floorBytes(memGiB)
-	return floor > 8 * units.GiB ? floor : 8 * units.GiB
+	request := 8 * units.GiB + extra
+	return floor > request ? floor : request
 }
 
-// Backends without resource formulas use the same minimum as the export.
-curveRam := func(memGiB) {
+// Curves retain one result per sample per point. This cost is known even
+// when the backend cannot measure the TSV and uses the 8 GiB fallback.
+curveRam := func(memGiB, samples, points) {
+	extra := samples * points * units.KiB
 	floor := floorBytes(memGiB)
-	return f.size("tsv").times(6.5).plus(f.gib(1)).
+	return f.size("tsv").times(8).plus(f.gib(1)).plus(extra).
 		atLeast(floor > 4 * units.GiB ? floor : 4 * units.GiB).
-		staticFallback(fallbackBytes(memGiB))
+		staticFallback(fallbackBytes(memGiB, extra))
 }
 
 sizeExport := func(wf, memGiB, hasBlobSize) {
 	// Older backends cannot determine input size.
 	// Keep at least 8 GiB and honor a higher saved minimum.
 	if !hasBlobSize {
-		wf.mem(fallbackBytes(memGiB))
+		wf.mem(fallbackBytes(memGiB, 0))
 	} else if floorBytes(memGiB) > 0 {
 		wf.memFloor(floorBytes(memGiB))
 	}
 }
 
-configureCurve := func(cmd, infile, inputTsv, cpu, mem, supportsOom) {
+configureCurve := func(cmd, infile, inputTsv, cpu, mem, samples, points, supportsOom) {
 	cmd.addFile(infile, inputTsv, { tag: "tsv" })
 	queue := execConstants.HEAVY_QUEUE
-	cmd.resources({ queue: queue, onCPU: { cpu: cpu, ram: curveRam(mem) } })
+	cmd.resources({ queue: queue, onCPU: { cpu: cpu, ram: curveRam(mem, samples, points) } })
 	// Without OOM reporting, oomRetry() starts with the largest retry
 	// allocation. Keep the initial request on unsupported queues.
 	if supportsOom(queue) {

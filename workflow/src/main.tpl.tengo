@@ -111,7 +111,7 @@ wf.body(func(args) {
 		subset = args.columns.getColumn(json.decode(args.inputFilter))
 		traceSpec = subset.spec
 	}
-	tsv := exportAbundance(args.columns.getColumn("abundance"), subset, args.mem)
+	exported := exportAbundance(args.columns.getColumn("abundance"), subset, args.mem)
 
 	metaInputs := { cpu: args.cpu }
 	if !is_undefined(args.mem) {
@@ -119,7 +119,8 @@ wf.body(func(args) {
 	}
 
 	rarefactionRender := render.create(rarefactionTpl, {
-		inputTsv: tsv,
+		inputTsv: exported.tsv,
+		sampleStats: exported.stats,
 		numPoints: args.numPoints,
 		numIterations: args.numIterations,
 		extrapolation: args.extrapolation,

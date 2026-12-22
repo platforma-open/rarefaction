@@ -9,6 +9,7 @@ rarefactionSw := assets.importSoftware("@platforma-open/milaboratories.rarefacti
 self.validateInputs({
     "__options__,closed": "",
     inputTsv: "any",
+    sampleStats: "any",
     numPoints: "string",
     numIterations: "string",
     extrapolation: "boolean",
@@ -45,7 +46,9 @@ self.body(func(args) {
             saveStdoutStream().
             cacheMinutes(4*60).
             printErrStreamToStdout()
-    memory.configureCurve(rarefactionCmd, infile, inputTsv, cpu, mem, execLimits.oomFallbacksSupported)
+    samples := int(args.sampleStats.getDataAsJson().samples)
+    memory.configureCurve(rarefactionCmd, infile, inputTsv, cpu, mem,
+        samples, int(float(numPoints)), execLimits.oomFallbacksSupported)
     rarefactionCmd = rarefactionCmd.run()
 
     return {

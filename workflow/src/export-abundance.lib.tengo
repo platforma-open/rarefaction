@@ -11,10 +11,14 @@ export func(abundance, subset, mem) {
 
 	exportWf := pt.workflow().cpu(1)
 	memory.sizeExport(exportWf, mem, feats.hasBlobSize)
-	exportWf.frame(frame).select(
+	rows := exportWf.frame(frame).select(
 		pt.sc.axis(abundance.spec.axesSpec[0]).alias("pl7_app_sampleId"),
 		pt.sc.axis(abundance.spec.axesSpec[1]).alias("sequenceKey"),
 		pt.col("abundance")
-	).save("result.tsv")
-	return exportWf.run().getFile("result.tsv")
+	)
+	rows.save("result.tsv")
+	// Count only samples present after filtering, in the same export job.
+	rows.select(pt.col("pl7_app_sampleId").nUnique().alias("samples")).saveContent("stats.ndjson")
+	result := exportWf.run()
+	return { tsv: result.getFile("result.tsv"), stats: result.getFileContent("stats.ndjson") }
 }

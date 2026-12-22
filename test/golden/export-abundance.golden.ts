@@ -2,7 +2,7 @@
 // pnpm --dir test exec vitest run --config golden/vitest.config.mts
 // The same headers and rows were verified against both export builders in 6580bee.
 import { ML, awaitStableState, tplTest } from "@platforma-sdk/test";
-import { expect } from "vitest";
+import { deepStrictEqual, strictEqual } from "node:assert";
 
 const sample = { name: "pl7.app/sampleId", type: "String" };
 const key = { name: "pl7.app/vdj/clonotypeKey", type: "String" };
@@ -30,7 +30,7 @@ tplTest(
     const result = await helper.renderTemplate(
       false,
       { type: "from-file", path: "../workflow/dist/tengo/tpl/test.export-abundance.test.plj.gz" },
-      ["plain", "filtered"],
+      ["plain", "filtered", "plainStats", "filteredStats"],
       (tx) => {
         const column = (keyLength: number, data: Record<string, number>) => {
           const ref = tx.createStruct(
@@ -47,11 +47,20 @@ tplTest(
             '["s1","k2"]': 5,
             '["s2","k2"]': 3,
             '["s2","k3"]': 7,
+            '["s3","k1"]': 2,
           }),
           subset: column(1, { '["k2"]': 1, '["k3"]': 1, '["k4"]': 1 }),
         };
       },
     );
+
+    const count = (key: "plainStats" | "filteredStats") =>
+      awaitStableState(
+        result.computeOutput(key, (a) => a?.getDataAsJson()),
+        300000,
+      );
+    deepStrictEqual(await count("plainStats"), { samples: 3 });
+    deepStrictEqual(await count("filteredStats"), { samples: 2 });
 
     const checkRows = async (output: "plain" | "filtered", expected: string[]) => {
       const handle = await awaitStableState(
@@ -64,11 +73,11 @@ tplTest(
         .toString()
         .trimEnd()
         .split("\n");
-      expect(header).toBe("pl7_app_sampleId\tsequenceKey\tabundance");
-      expect(data.sort()).toEqual(expected);
+      strictEqual(header, "pl7_app_sampleId\tsequenceKey\tabundance");
+      deepStrictEqual(data.sort(), expected);
     };
 
-    await checkRows("plain", ["s1\tk1\t10", "s1\tk2\t5", "s2\tk2\t3", "s2\tk3\t7"]);
+    await checkRows("plain", ["s1\tk1\t10", "s1\tk2\t5", "s2\tk2\t3", "s2\tk3\t7", "s3\tk1\t2"]);
     await checkRows("filtered", ["s1\tk2\t5", "s2\tk2\t3", "s2\tk3\t7"]);
   },
 );

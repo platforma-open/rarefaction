@@ -54,12 +54,12 @@ file := ll.toStrict({ _type: "field" })
 
 TestCurveRetries := func() {
 	check(func(cmd, supported) {
-		resources.configureCurve(cmd, "input.tsv", file, 6, 8, supported)
-	}, { "input.tsv": 2 * units.GiB }, 6, 14 * units.GiB, 8 * units.GiB)
+		resources.configureCurve(cmd, "input.tsv", file, 6, 8, 1024, 1024, supported)
+	}, { "input.tsv": 2 * units.GiB }, 6, 18 * units.GiB, 9 * units.GiB)
 }
 
 TestSavedMinimumRetries := func() {
 	check(func(cmd, supported) {
-		resources.configureCurve(cmd, "input.tsv", file, 2, 11.5, supported)
+		resources.configureCurve(cmd, "input.tsv", file, 2, 11.5, 2, 20, supported)
 	}, { "input.tsv": 1 }, 2, 12 * units.GiB, 12 * units.GiB)
 }
