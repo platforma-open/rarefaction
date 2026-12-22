@@ -1,0 +1,21 @@
+self := import("@platforma-sdk/workflow-tengo:tpl")
+smart := import("@platforma-sdk/workflow-tengo:smart")
+exec := import("@platforma-sdk/workflow-tengo:exec")
+constants := import("@platforma-sdk/workflow-tengo:exec.constants")
+units := import("@platforma-sdk/workflow-tengo:units")
+memory := import(":memory")
+
+self.defineOutputs("attempts")
+self.body(func(inputs) {
+	cmd := exec.builder().cmd("true").saveStdoutStream()
+	memory.configureCurve(cmd, "input.tsv", smart.createJsonResource("input"), 6, 8, 1024, 1024, func(queue) { return true })
+	metrics := { size: func(files) { return files == ["input.tsv"] ? 2 * units.GiB : 0 } }
+	attempts := []
+	for i := 0; i < 3; i++ {
+		plan := cmd._planWithoutFallbacks(false)
+		ast := plan.meta[constants.META_INPUT_MEM_FORMULA].getDataAsJson()
+		attempts = append(attempts, exec.formula.evaluateResource(ast, metrics, "ram"))
+		if i < 2 { cmd = cmd._fallbackEntries().OOM[0].builder }
+	}
+	return { attempts: smart.createJsonResource(attempts) }
+})

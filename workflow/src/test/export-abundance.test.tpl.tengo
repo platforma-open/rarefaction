@@ -1,14 +1,23 @@
 self := import("@platforma-sdk/workflow-tengo:tpl")
+assets := import("@platforma-sdk/workflow-tengo:assets")
+render := import("@platforma-sdk/workflow-tengo:render")
+curve := assets.importTemplate(":rarefaction-calculation")
 file := import("@platforma-sdk/workflow-tengo:file")
 exportAbundance := import(":export-abundance")
 
-self.defineOutputs("plain", "filtered", "plainStats", "filteredStats")
+self.defineOutputs("plain", "filtered", "plainStats", "filteredStats", "empty", "emptyStats", "noData")
 self.body(func(inputs) {
 	abundance := { spec: inputs.specs.abundance, data: inputs.abundance }
 	subset := { spec: inputs.specs.subset, data: inputs.subset }
 	plain := exportAbundance(abundance, undefined, undefined)
 	filtered := exportAbundance(abundance, subset, 8)
+	empty := exportAbundance(abundance, { spec: inputs.specs.subset, data: inputs.unmatched }, 8)
+	result := render.create(curve, {
+		inputTsv: empty.tsv, sampleStats: empty.stats,
+		numPoints: "10", numIterations: "1", extrapolation: false, metaInputs: { cpu: 1 }
+	})
 	return {
+		empty: file.exportFile(empty.tsv), emptyStats: empty.stats, noData: result.output("noData"),
 		plain: file.exportFile(plain.tsv), filtered: file.exportFile(filtered.tsv),
 		plainStats: plain.stats, filteredStats: filtered.stats
 	}
