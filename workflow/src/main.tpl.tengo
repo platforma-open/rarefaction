@@ -113,19 +113,14 @@ wf.body(func(args) {
 	}
 	exported := exportAbundance(args.columns.getColumn("abundance"), subset, args.mem)
 
-	metaInputs := { cpu: args.cpu }
-	if !is_undefined(args.mem) {
-		metaInputs.mem = args.mem
-	}
-
+	// Resource overrides must not invalidate completed curves on retry-capable queues.
 	rarefactionRender := render.create(rarefactionTpl, {
 		inputTsv: exported.tsv,
 		sampleStats: exported.stats,
 		numPoints: args.numPoints,
 		numIterations: args.numIterations,
-		extrapolation: args.extrapolation,
-		metaInputs: metaInputs
-	})
+		extrapolation: args.extrapolation
+	}, { metaInputs: { cpu: args.cpu, mem: args.mem } })
 
     rarefactionPFrame := xsv.importFile(rarefactionRender.output("rarefactionOutput"), "tsv", getSpec(datasetSpec, args), {
 		splitDataAndSpec: true

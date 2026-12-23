@@ -14,8 +14,8 @@ self.body(func(inputs) {
 	empty := exportAbundance(abundance, { spec: inputs.specs.subset, data: inputs.unmatched }, 8)
 	result := render.create(curve, {
 		inputTsv: empty.tsv, sampleStats: empty.stats,
-		numPoints: "10", numIterations: "1", extrapolation: false, metaInputs: { cpu: 1 }
-	})
+		numPoints: "10", numIterations: "1", extrapolation: false
+	}, { metaInputs: { cpu: 1 } })
 	return {
 		empty: file.exportFile(empty.tsv), emptyStats: empty.stats, noData: result.output("noData"),
 		plain: file.exportFile(plain.tsv), filtered: file.exportFile(filtered.tsv),

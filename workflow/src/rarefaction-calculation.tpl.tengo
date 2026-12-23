@@ -13,19 +13,16 @@ self.validateInputs({
     numPoints: "string",
     numIterations: "string",
     extrapolation: "boolean",
-    metaInputs: {
-        "__options__,closed": "",
-        "mem,?": "number",
-        "cpu,?": "number"
-    }
+    "mem,?": "number",
+    "cpu,?": "number"
 })
 
 self.defineOutputs(["rarefactionOutput", "rarefactionLogs", "noData"])
 
 self.body(func(args) {
     // Get input parameters
-    cpu := args.metaInputs.cpu
-    mem := args.metaInputs.mem
+    cpu := args.cpu
+    mem := args.mem
     numPoints := args.numPoints
     numIterations := args.numIterations
     extrapolation := args.extrapolation
