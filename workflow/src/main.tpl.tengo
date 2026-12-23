@@ -1,3 +1,4 @@
+exportAbundance := import(":export-abundance")
 wf := import("@platforma-sdk/workflow-tengo:workflow")
 assets := import("@platforma-sdk/workflow-tengo:assets")
 pframes := import("@platforma-sdk/workflow-tengo:pframes")
@@ -104,52 +105,22 @@ wf.prepare(func(args) {
 wf.body(func(args) {
 
 	datasetSpec := args.columns.getSpec(args.datasetRef)
-	convMem := string(args.mem) + "GiB"
-
-	// Optional subset: only its clonotypes enter the curves. The trace roots in the filter so
-	// labels name it.
-	filterColumn := undefined
+	subset := undefined
 	traceSpec := datasetSpec
 	if !is_undefined(args.inputFilter) {
-		f := args.columns.getColumn(json.decode(args.inputFilter))
-		filterColumn = { spec: f.spec, data: f.data }
-		traceSpec = f.spec
+		subset = args.columns.getColumn(json.decode(args.inputFilter))
+		traceSpec = subset.spec
 	}
+	exported := exportAbundance(args.columns.getColumn("abundance"), subset, args.mem)
 
-	tsv := undefined
-	if is_undefined(filterColumn) {
-		tsvBuilder := pframes.tsvFileBuilder()
-		tsvBuilder.mem(convMem)
-		tsvBuilder.cpu(1)
-		tsvBuilder.add(args.columns.getColumn("abundance"), {header: "abundance"})
-		tsvBuilder.setAxisHeader(datasetSpec.axesSpec[1].name, "sequenceKey")
-		tsv = tsvBuilder.build()
-	} else {
-		// The table builder heads axes by their label: name the sample axis as the software expects.
-		tb := pframes.tableBuilder("tsv")
-		tb.mem(convMem)
-		tb.cpu(1)
-		tb.addPrimary("main", {
-			__isPrimaryRef: "v1",
-			column: args.columns.getColumn("abundance"),
-			filter: filterColumn
-		}, {header: "abundance"})
-		tb.setAxisHeader(datasetSpec.axesSpec[0].name, "pl7_app_sampleId")
-		tb.setAxisHeader(datasetSpec.axesSpec[1].name, "sequenceKey")
-		tsv = tb.build()
-	}
-
-	// Call UMAP calculation subtemplate
+	// Resource overrides must not invalidate completed curves on retry-capable queues.
 	rarefactionRender := render.create(rarefactionTpl, {
-		inputTsv: tsv,
+		inputTsv: exported.tsv,
+		sampleStats: exported.stats,
 		numPoints: args.numPoints,
 		numIterations: args.numIterations,
-		extrapolation: args.extrapolation,
-		metaInputs: {
-			mem: args.mem,
-			cpu: args.cpu
-		}
-	})
+		extrapolation: args.extrapolation
+	}, { metaInputs: { cpu: args.cpu, mem: args.mem } })
 
     rarefactionPFrame := xsv.importFile(rarefactionRender.output("rarefactionOutput"), "tsv", getSpec(datasetSpec, args), {
 		splitDataAndSpec: true

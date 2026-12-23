@@ -16,7 +16,7 @@ export type BlockData = {
   numPoints: string;
   numIterations: string;
   extrapolation: boolean;
-  mem: number;
+  mem?: number;
   cpu: number;
   tableState: PlDataTableStateV2;
   graphState: GraphMakerState;
@@ -29,7 +29,7 @@ export type BlockArgs = {
   numPoints: string;
   numIterations: string;
   extrapolation: boolean;
-  mem: number;
+  mem?: number;
   cpu: number;
 };
 

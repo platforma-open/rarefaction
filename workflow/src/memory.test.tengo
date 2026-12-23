@@ -1,0 +1,51 @@
+f := import("@platforma-sdk/workflow-tengo:exec.formula")
+units := import("@platforma-sdk/workflow-tengo:units")
+test := import("@platforma-sdk/workflow-tengo:test")
+memory := import(":memory")
+
+Test_curveRam := func() {
+	evaluate := func(setting, bytes) {
+		ram := memory.curveRam(setting, 0, 20)
+		resolved := f.resolveAst(ram, { tsv: ["input.tsv"] }, ["input.tsv"])
+		return f.evaluateResource(resolved, { size: func(files) { return bytes } }, "test")
+	}
+	test.isEqual(4 * units.GiB, evaluate(undefined, 0))
+	test.isEqual(4 * units.GiB, evaluate(2, 0))
+	test.isEqual(5 * units.GiB, evaluate(4.5, 0))
+	test.isEqual(9 * units.GiB, evaluate(8.5, 0))
+	test.isEqual(8 * units.GiB, evaluate(8, 0))
+	test.isEqual(17 * units.GiB, evaluate(8, 2 * units.GiB))
+	test.isEqual(8 * units.GiB, f.fallbackOf(memory.curveRam(4.5, 0, 20)))
+	test.isEqual(12 * units.GiB, f.fallbackOf(memory.curveRam(12, 0, 20)))
+}
+
+Test_exportMemory := func() {
+	calls := {}
+	wf := {
+		mem: func(bytes) { calls.fixed = bytes },
+		memFloor: func(bytes) { calls.floor = bytes }
+	}
+	memory.sizeExport(wf, undefined, true)
+	test.isEqual(0, len(calls))
+	memory.sizeExport(wf, 8.5, true)
+	test.isEqual(9 * units.GiB, calls.floor)
+	test.isTrue(is_undefined(calls.fixed))
+	memory.sizeExport(wf, 4, false)
+	test.isEqual(8 * units.GiB, calls.fixed)
+	memory.sizeExport(wf, 12, false)
+	test.isEqual(12 * units.GiB, calls.fixed)
+}
+
+TestPointVolume := func() {
+	check := func(samples, points, mib, minMiB) {
+		ram := memory.curveRam(undefined, samples, points)
+		files := ["input.tsv"]
+		ast := f.resolveAst(ram, { tsv: files }, files)
+		value := f.evaluateResource(ast, { size: func(files) { return mib * units.MiB } }, "ram")
+		test.isTrue(value >= minMiB * units.MiB)
+		return value
+	}
+	test.isEqual(4 * units.GiB, check(2000, 20, 348, 2417))
+	check(2000, 9999, 348, 21873)
+	check(64, 9999, 1659, 14705)
+}
